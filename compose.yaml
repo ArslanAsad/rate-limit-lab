@@ -1,0 +1,36 @@
+x-worker: &worker
+  build: ./backend
+  environment:
+    GENERATOR_ORIGINS: http://worker-a:8000,http://worker-b:8000
+    ALLOW_DIRECT_TESTS: ${ALLOW_DIRECT_TESTS:-1}
+    PLAYGROUND_ORIGINS: ${PLAYGROUND_ORIGINS:-}
+    REDIS_URL: redis://redis:6379/0
+    FIXED_WINDOW_LIMIT: 10
+    FIXED_WINDOW_SECONDS: 60
+    SLIDING_WINDOW_LIMIT: ${SLIDING_WINDOW_LIMIT:-10}
+    SLIDING_WINDOW_SECONDS: ${SLIDING_WINDOW_SECONDS:-60}
+    TOKEN_BUCKET_CAPACITY: ${TOKEN_BUCKET_CAPACITY:-10}
+    TOKEN_BUCKET_REFILL_RATE: ${TOKEN_BUCKET_REFILL_RATE:-1}
+  depends_on:
+    redis:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+    interval: 3s
+    timeout: 3s
+    retries: 10
+
+services:
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+  worker-a:
+    <<: *worker
+    ports: ["127.0.0.1:${WORKER_A_PORT:-8101}:8000"]
+  worker-b:
+    <<: *worker
+    ports: ["127.0.0.1:${WORKER_B_PORT:-8102}:8000"]

@@ -1,0 +1,19 @@
+name: Limiter integration
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T worker-a python - -v < backend/tests/test_algorithms.py
+      - run: python3 backend/tests/test_workers.py -v
+      - run: docker compose exec -T worker-a python - -v < backend/tests/test_run_store.py
+      - run: python3 backend/tests/test_runs.py -v
+      - run: python3 backend/tests/test_run_recovery.py -v
+      - if: failure()
+        run: docker compose logs --tail=50
+      - if: always()
+        run: docker compose down

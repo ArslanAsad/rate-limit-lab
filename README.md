@@ -1,41 +1,57 @@
 # RateLimitLab
 
-Two FastAPI workers enforce Fixed Window, Sliding Window, and Token Bucket quotas against one Redis instance. Each algorithm tracks its own allowance for each run and client. The run API launches bounded HTTP traffic and stores measured results in Redis.
+RateLimitLab is an interactive playground for learning how API rate limiting works. Configure a policy, send real HTTP traffic, and inspect which requests pass, which receive HTTP 429, and when capacity returns.
 
-## Run and verify locally
+## Why I built it
 
-Use Docker Compose and Python 3 with the default quotas for verification.
+When I started learning system design, I implemented Fixed Window, Sliding Window, and Token Bucket to understand how each algorithm makes a decision. I then built a frontend around those implementations so other learners could see the differences firsthand. The playground makes it easy to change one setting, rerun the same traffic pattern, and connect the resulting chart to an individual HTTP response.
+
+## Try it locally
+
+Requires Docker with Compose.
 
 ```sh
 docker compose up -d --build --wait
-docker compose exec -T worker-a python - -v < backend/tests/test_algorithms.py
-python3 backend/tests/test_workers.py -v
-docker compose exec -T worker-a python - -v < backend/tests/test_run_store.py
-python3 backend/tests/test_runs.py -v
-python3 backend/tests/test_run_recovery.py -v
 ```
 
-Worker A listens on localhost port 8101 and worker B on 8102. Export WORKER_A_PORT and WORKER_B_PORT to change these ports for Compose and the HTTP tests. Redis is reachable only inside the Compose network. Stop the stack with `docker compose down`.
+Open the playground, select **Burst traffic**, and choose **Run test**. Filter the request feed to **Rejected** and inspect a response to see its status, headers, and body. Change the bucket capacity and run the test again to see how the initial allowance changes. [Local playground](http://localhost:3100)
 
-## Endpoints and quotas
+| Preset | What to look for |
+| --- | --- |
+| Basic limiting | A fixed allowance fills and resets at an aligned boundary. |
+| Burst traffic | A full token bucket absorbs an immediate burst. |
+| Rolling window | During the roughly 68-second run, older admissions expire and capacity returns. |
+| Distributed clients | Five clients consume a shared allowance across two workers. |
 
-Send a POST to `/api/ratelimited/{algorithm}` with an `X-Run-Id` UUID and an `X-Client-Id` of 1–64 ASCII letters, digits, underscores or hyphens. Each request uses Redis server time and one atomic Lua invocation.
+Stop the stack with `docker compose down`.
 
-| Algorithm path | Default quota | When more capacity becomes available |
-|---|---|---|
-| `fixed-window` | 10 requests per aligned 60 seconds | The entire allowance returns at the next window boundary. |
-| `sliding-window` | 10 requests in the preceding 60 seconds | Each admission expires individually. Unique members preserve distinct requests within one millisecond. |
-| `token-bucket` | Capacity 10, refill 1 token per second | Each request costs one token. Fractional credit accumulates until the bucket is full. |
+## How it works
 
-Use identical quota settings on both workers. The shared environment in compose.yaml defines the limits. Sliding window duration is in whole seconds. Token refill accepts increments of 0.001 tokens/second. Apply configuration changes before starting a fresh run.
+```mermaid
+flowchart LR
+    UI["Next.js playground"] --> API["FastAPI run API"]
+    API --> Generator["Bounded HTTP generator"]
+    Generator --> A["FastAPI worker A"]
+    Generator --> B["FastAPI worker B"]
+    A --> Redis["Shared Redis"]
+    B --> Redis
+    Generator --> Redis
+    API --> Redis
+```
 
-Successful and rejected responses include X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset. Reset is the next increase in whole-request allowance, expressed as Unix seconds rounded up. A 429 includes Retry-After, the wait from this decision rounded up to whole seconds. Redis failures return 503. GET `/health` checks connectivity.
+The API validates the configuration and reserves a slot in Redis. The generator sends real HTTP requests round-robin to the configured worker origins. Each worker uses Redis server time and an atomic Lua script to check and update the allowance. Atomic execution prevents two workers from spending the same remaining slot or token. Keys scope the allowance to a run, algorithm, and client. A shared-key run maps its clients to one allowance.
 
-## Test coverage
+The generator records the responses it receives. The browser polls for metrics and paginated request records, including latency, status, headers, and body. Either worker can serve results from Redis. Refreshing the tab resumes polling the current run.
 
-The Redis suite replays concurrent decisions through independent Python models in the order Redis executed them. A deterministic clock in the test harness covers exact cutoffs, simultaneous requests, partial refill and long idle intervals. A separate real-clock test checks idle key expiration.
+### Algorithm implementations
 
-The HTTP suite directs requests to each worker, verifies shared quotas, independent identities, headers, and response bodies, and retains the milestone 1 fixed-window regression. The run API suite executes all four real presets, including the 68-second rolling demonstration. Recovery tests kill a disposable owner and simulate a transport failure. GitHub Actions runs the suites on pushes and pull requests.
+| Algorithm | Redis state and behavior |
+| --- | --- |
+| Fixed Window | A counter tracks admissions until the next aligned boundary. Traffic near a boundary can consume two windows' allowances in quick succession. |
+| Sliding Window | A sorted set holds admitted requests by timestamp. Each admission expires individually, and unique members keep simultaneous requests distinct. |
+| Token Bucket | A hash stores token credit and the last refill time. Each admission spends one token, and fractional credit accrues up to the configured capacity. |
+
+The rate-limited endpoint returns `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`. A 429 also includes `Retry-After` in whole seconds. Redis failures return HTTP 503.
 
 ## Run a test through the API
 
@@ -72,10 +88,20 @@ Each recorded attempt includes its client ID, timestamp, latency, HTTP method, e
 
 Summary metrics use a consistent Redis snapshot of the metadata and at most 500 records. Success and rejection rates are fractions of attempted requests. HTTP latency statistics include attempts that received a response. Throughput counts recorded attempts per elapsed second. Missing latency samples or zero elapsed time produce null metrics.
 
-## Use the playground
+## Development and verification
 
-Run `docker compose up -d --build --wait` and open [the local playground](http://localhost:3100). Select a scenario and choose **Run test**. Filter request activity to **Rejected**, then choose **Inspect** to read the actual HTTP headers and response body. Edit a setting and choose **Run again** to compare outcomes. The rolling preset runs for about 68 seconds. Refreshing the tab resumes polling the current run.
+Start Redis and the backend workers with `docker compose up -d --build --wait worker-a worker-b`. Then run `npm ci && npm run dev` in `frontend/` with port 3100 available. The frontend proxies API requests to worker A. Set `API_ORIGIN` before building to use a different backend.
 
-The Next.js frontend lives in `frontend/`. For live frontend edits, run the Redis and worker services with Compose, then run `npm ci && npm run dev` in that directory with port 3100 available. The frontend proxies its API calls to worker A. Set `API_ORIGIN` before a standalone frontend build to use another backend. The Compose build uses the internal worker hostname.
+With the Compose stack healthy and default quotas configured, run the backend suites from the repository root using Python 3.
 
-With the Compose playground running, run `npm ci && npx playwright install chromium && npm test` from `frontend/` for browser integration checks. Use `PLAYGROUND_URL` to select another frontend address, or `CHROME_PATH` to use an installed Chrome executable.
+```sh
+docker compose exec -T worker-a python - -v < backend/tests/test_algorithms.py
+python3 backend/tests/test_workers.py -v
+docker compose exec -T worker-a python - -v < backend/tests/test_run_store.py
+python3 backend/tests/test_runs.py -v
+python3 backend/tests/test_run_recovery.py -v
+```
+
+The backend suites compare concurrent Lua decisions with independent Python models, exercise HTTP requests across two workers, and verify isolation, result accuracy, and recovery after worker loss.
+
+Run `npm ci && npx playwright install chromium && npm test` in `frontend/` with the playground running. The browser suite covers preset runs, inspection, reruns, polling recovery, cancellation, and pagination. Use `PLAYGROUND_URL` to test another frontend address or `CHROME_PATH` to use an installed Chrome executable. [GitHub Actions workflow](.github/workflows/limiter.yml)

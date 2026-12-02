@@ -71,3 +71,11 @@ Runs move from queued to running and finish as completed, failed, or cancelled. 
 Each recorded attempt includes its client ID, timestamp, latency, HTTP method, endpoint, response status, headers, and up to 4096 characters of response body. A transport failure has a null status and a separate error field. HTTP 429 is an expected observation. Transport failures and unexpected HTTP statuses mark the run failed. A cancelled or interrupted run can have more attempted requests than recorded responses.
 
 Summary metrics use a consistent Redis snapshot of the metadata and at most 500 records. Success and rejection rates are fractions of attempted requests. HTTP latency statistics include attempts that received a response. Throughput counts recorded attempts per elapsed second. Missing latency samples or zero elapsed time produce null metrics.
+
+## Use the playground
+
+Run `docker compose up -d --build --wait` and open [the local playground](http://localhost:3100). Select a scenario and choose **Run test**. Filter request activity to **Rejected**, then choose **Inspect** to read the actual HTTP headers and response body. Edit a setting and choose **Run again** to compare outcomes. The rolling preset runs for about 68 seconds. Refreshing the tab resumes polling the current run.
+
+The Next.js frontend lives in `frontend/`. For live frontend edits, run the Redis and worker services with Compose, then run `npm ci && npm run dev` in that directory with port 3100 available. The frontend proxies its API calls to worker A. Set `API_ORIGIN` before a standalone frontend build to use another backend. The Compose build uses the internal worker hostname.
+
+With the Compose playground running, run `npm ci && npx playwright install chromium && npm test` from `frontend/` for browser integration checks. Use `PLAYGROUND_URL` to select another frontend address, or `CHROME_PATH` to use an installed Chrome executable.

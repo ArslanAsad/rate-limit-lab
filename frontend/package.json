@@ -1,0 +1,26 @@
+{
+  "name": "ratelimitlab-frontend",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "lucide-react": "^1.86.0",
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}

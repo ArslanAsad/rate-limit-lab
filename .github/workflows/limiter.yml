@@ -4,7 +4,7 @@ on: [push, pull_request]
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait
@@ -13,6 +13,11 @@ jobs:
       - run: docker compose exec -T worker-a python - -v < backend/tests/test_run_store.py
       - run: python3 backend/tests/test_runs.py -v
       - run: python3 backend/tests/test_run_recovery.py -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npx playwright install --with-deps chromium && npm test
+        working-directory: frontend
       - if: failure()
         run: docker compose logs --tail=50
       - if: always()

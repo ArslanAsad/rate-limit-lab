@@ -1,0 +1,711 @@
+/* Hallmark: dark traffic workbench; mint signal; measured response stream. */
+/* Critique: configuration anchors the left column while measured traffic occupies the wider plot. */
+:root {
+  color-scheme: dark;
+  --backdrop: #000b;
+  --bg: #101313;
+  --panel: #171b1b;
+  --edge: #343b3a;
+  --input: #111515;
+  --text: #edf2ed;
+  --muted: #abb6b0;
+  --green: #b9f996;
+  --greenbg: #233123;
+  --red: #ff9a86;
+  --amber: #f3ce75;
+  --grid: #272e2b;
+  --ink: #162215;
+  --wash: #1e2322;
+  --focus: #edf2ed;
+  --sans: "Inter Variable", Arial, sans-serif;
+  --mono: "IBM Plex Mono", monospace;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  overflow-x: clip;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--sans);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button {
+  border: 1px solid var(--edge);
+  background: var(--wash);
+  border-radius: 5px;
+  padding: 7px 12px;
+}
+button:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+button:disabled,
+fieldset:disabled {
+  background: var(--panel);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+h1 {
+  font-size: clamp(2.5rem, 5vw, 4.3rem);
+  letter-spacing: -0.068em;
+  line-height: 1.09;
+  font-weight: 600;
+}
+h1 span,
+.brand > span:last-child {
+  color: var(--green);
+}
+h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+h2 svg {
+  width: 19px;
+  color: var(--muted);
+}
+h3 {
+  font-size: 0.92rem;
+  font-weight: 570;
+}
+small {
+  font-size: 0.82rem;
+}
+header {
+  border-bottom: 1px solid var(--edge);
+}
+.bar,
+main {
+  max-width: 1440px;
+  margin: auto;
+  padding-inline: clamp(16px, 4.3vw, 74px);
+}
+.bar {
+  display: flex;
+  height: 69px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.18rem;
+  letter-spacing: -0.06em;
+  font-weight: 650;
+  text-decoration: none;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--green);
+  color: var(--ink);
+  border-radius: 8px;
+  margin-right: 9px;
+}
+nav {
+  display: flex;
+  gap: 24px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+nav svg {
+  width: 16px;
+}
+nav a:hover {
+  color: var(--green);
+}
+body:has(.workspace) nav a:first-child {
+  color: var(--green);
+}
+main {
+  padding-bottom: 72px;
+}
+.intro {
+  padding: 40px 0 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.intro p,
+.doc > p {
+  color: var(--muted);
+  margin-top: 9px;
+}
+.signal {
+  display: flex;
+  align-items: center;
+  margin-right: 3%;
+  color: var(--muted);
+}
+.signal span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  width: 43px;
+  height: 43px;
+}
+.signal span:nth-of-type(2) {
+  color: var(--green);
+  background: var(--greenbg);
+  border-color: var(--green);
+}
+.signal i {
+  width: 30px;
+  border-top: 1px dashed var(--edge);
+}
+.scenario-section h2 {
+  margin-bottom: 12px;
+}
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.scenario {
+  text-align: left;
+  padding: 15px 17px;
+  background: var(--panel);
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  column-gap: 12px;
+  position: relative;
+}
+.scenario.selected {
+  border-color: var(--green);
+  background: var(--greenbg);
+}
+.scenario.selected .cardtop {
+  color: var(--green);
+}
+.cardtop {
+  grid-row: span 2;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+.cardtop svg + svg {
+  position: absolute;
+  right: 8px;
+  top: 7px;
+}
+.scenario strong {
+  font-size: 0.96rem;
+  font-weight: 590;
+}
+.scenario small,
+.footnote,
+.axis,
+.stats span,
+.metrics span,
+.distribution span,
+.rundetail > span,
+.legend,
+.emptyfeed {
+  color: var(--muted);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.83fr) minmax(0, 1.7fr);
+  gap: 18px;
+  margin: 22px 0 18px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  min-width: 0;
+}
+.panelhead,
+.controls > h2 {
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--edge);
+  min-height: 55px;
+}
+.panelhead,
+.charthead,
+.planned,
+.axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.controls form {
+  padding: 17px 20px 20px;
+}
+.controls fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.controls label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+select,
+input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: var(--input);
+  padding: 7px 10px;
+  color: var(--text);
+  font-size: 0.91rem;
+}
+input[type="number"],
+pre,
+code,
+.mono,
+.axis,
+.metrics strong,
+.stats b,
+.planned b,
+.footnote,
+.rundetail > span,
+td {
+  font-family: var(--mono);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 10px 0;
+}
+.controls h3 {
+  margin-top: 16px;
+  padding-top: 13px;
+  border-top: 1px solid var(--edge);
+}
+.controls label.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0;
+}
+.check input {
+  accent-color: var(--green);
+  margin: 0;
+}
+.planned {
+  margin: 12px 0 10px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.planned b {
+  color: var(--text);
+}
+.primary {
+  background: var(--green);
+  color: var(--ink);
+  border: 0;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  font-weight: 650;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+}
+.primary svg {
+  width: 16px;
+}
+.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.state {
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  text-transform: capitalize;
+}
+.metrics,
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metrics {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.metrics > div,
+.stats > div {
+  display: grid;
+  gap: 2px;
+}
+.metrics span,
+.stats span,
+.distribution span,
+.footnote,
+.rundetail > span,
+.axis,
+.legend {
+  font-size: 0.8rem;
+}
+.metrics strong {
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  line-height: 1.15;
+  font-weight: 400;
+}
+.allowed {
+  color: var(--green);
+}
+.rejected {
+  color: var(--red);
+}
+.errors {
+  color: var(--amber);
+}
+.charthead {
+  padding: 17px 20px 9px;
+}
+.legend {
+  display: flex;
+  gap: 12px;
+}
+.legend span:before {
+  content: "";
+  background: currentColor;
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  margin-right: 5px;
+  border-radius: 2px;
+}
+.timeline {
+  padding: 3px 20px 8px;
+}
+.plot {
+  display: flex;
+  gap: 3px;
+  position: relative;
+  height: 144px;
+  border-bottom: 1px solid var(--edge);
+  background:
+    repeating-linear-gradient(
+      to top,
+      transparent 0 35px,
+      var(--grid) 35px 36px
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent 0 47px,
+      var(--grid) 47px 48px
+    );
+}
+.bin {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+}
+.bin i,
+.track i {
+  background: currentColor;
+}
+.emptyplot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.emptyplot svg {
+  color: var(--green);
+  margin-bottom: 3px;
+}
+.emptyplot strong {
+  color: var(--text);
+  font-weight: 550;
+}
+.axis {
+  margin-top: 5px;
+  font-size: 0.72rem;
+}
+.distribution {
+  padding: 7px 20px 14px;
+}
+.track {
+  height: 7px;
+  border-radius: 3px;
+  overflow: hidden;
+  display: flex;
+  background: var(--edge);
+  margin: 7px 0 3px;
+}
+.distribution span + span {
+  float: right;
+}
+.stats {
+  padding: 14px 20px;
+  border-top: 1px solid var(--edge);
+}
+.stats b {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+.stats small {
+  color: var(--muted);
+}
+.footnote,
+.rundetail {
+  border-top: 1px solid var(--edge);
+  padding: 12px 20px;
+}
+.footnote span {
+  margin: 0 8px;
+}
+.rundetail summary {
+  font-size: 0.85rem;
+}
+.rundetail button {
+  margin-left: 12px;
+  font-size: 0.8rem;
+}
+.rundetail pre {
+  max-height: 160px;
+}
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.filter svg {
+  width: 16px;
+}
+.filter select {
+  font-size: 0.82rem;
+}
+.tablewrap {
+  max-height: 360px;
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+}
+th,
+td {
+  text-align: left;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 0.81rem;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: var(--wash);
+  color: var(--muted);
+  font-weight: 500;
+}
+td button {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+}
+.emptyfeed {
+  text-align: center;
+  padding: 24px;
+}
+.notice,
+[role="alert"] {
+  background: var(--wash);
+  border-left: 3px solid var(--amber);
+  margin-top: 14px;
+  padding: 10px 14px;
+}
+.notice button {
+  margin-left: 8px;
+}
+dialog {
+  width: min(540px, 94%);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 20px;
+  max-height: 85vh;
+}
+dialog::backdrop {
+  background: var(--backdrop);
+}
+dialog .panelhead {
+  padding: 0 0 12px;
+  margin-bottom: 14px;
+}
+dialog button svg {
+  width: 16px;
+  display: block;
+}
+dialog code {
+  overflow-wrap: anywhere;
+}
+dialog p {
+  margin: 10px 0;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--input);
+  padding: 12px;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  overflow: auto;
+}
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -80px;
+  background: var(--green);
+  color: var(--ink);
+  padding: 8px;
+}
+.skip:focus {
+  top: 8px;
+  z-index: 10;
+}
+.doc {
+  max-width: 820px;
+  margin: 50px auto;
+}
+.doc section {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.doc section p {
+  color: var(--muted);
+  margin-top: 6px;
+}
+.doc a {
+  color: var(--green);
+}
+@media (max-width: 850px) {
+  .signal {
+    display: none;
+  }
+  .scenarios {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace {
+    grid-template-columns: minmax(230px, 0.85fr) minmax(0, 1.4fr);
+  }
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+}
+@media (max-width: 650px) {
+  .bar {
+    height: auto;
+    align-items: flex-start;
+    flex-direction: column;
+    padding-block: 12px;
+  }
+  nav {
+    gap: 18px;
+  }
+  nav a {
+    font-size: 0.8rem;
+  }
+  .intro {
+    padding: 24px 0;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .scenario {
+    padding: 12px;
+    grid-template-columns: 22px 1fr;
+    gap: 1px 7px;
+  }
+  .scenario strong {
+    font-size: 0.88rem;
+  }
+  .scenario svg {
+    width: 20px;
+  }
+  .scenario small {
+    font-size: 0.75rem;
+  }
+  .cardtop svg + svg {
+    display: none;
+  }
+  .metrics {
+    padding: 16px;
+  }
+  .feed .panelhead {
+    gap: 5px;
+    padding: 12px;
+  }
+  .stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .legend {
+    gap: 5px;
+  }
+  .signal {
+    display: none;
+  }
+}
+
+.retry-info { color: var(--red); padding-block: 8px; }

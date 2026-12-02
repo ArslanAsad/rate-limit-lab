@@ -1,5 +1,7 @@
 # RateLimitLab
 
+![Next.js](https://img.shields.io/badge/NEXT.JS-111827?style=for-the-badge) ![TypeScript](https://img.shields.io/badge/TYPESCRIPT-3178C6?style=for-the-badge) ![Python](https://img.shields.io/badge/PYTHON-306998?style=for-the-badge) ![FastAPI](https://img.shields.io/badge/FASTAPI-00796B?style=for-the-badge) ![Redis](https://img.shields.io/badge/REDIS-B91C1C?style=for-the-badge) ![Lua](https://img.shields.io/badge/LUA-2C2D72?style=for-the-badge) ![Docker Compose](https://img.shields.io/badge/DOCKER%20COMPOSE-1565C0?style=for-the-badge) ![Playwright](https://img.shields.io/badge/PLAYWRIGHT-216B39?style=for-the-badge)
+
 RateLimitLab is an interactive playground for learning how API rate limiting works. Configure a policy, send real HTTP traffic, and inspect which requests pass, which receive HTTP 429, and when capacity returns.
 
 ## Why I built it

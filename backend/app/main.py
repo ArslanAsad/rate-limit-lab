@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from redis.asyncio import Redis
+from redis.asyncio import BlockingConnectionPool, Redis
 from redis.exceptions import RedisError
 
 from .limiting.engine import CLOCK, Policy, algorithm_source, policies
@@ -25,8 +25,16 @@ from .runs.body_limit import RunBodyLimit
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.policies = policies()
-    async with Redis.from_url(os.environ["REDIS_URL"], socket_timeout=2,
-                              socket_connect_timeout=2) as redis:
+    # Queue excess Redis operations so a cold burst does not open a socket
+    # for every sender. HTTP requests still use the configured concurrency.
+    pool = BlockingConnectionPool.from_url(
+        os.environ["REDIS_URL"],
+        max_connections=8,
+        timeout=5,
+        socket_timeout=4,
+        socket_connect_timeout=4,
+    )
+    async with Redis.from_pool(pool) as redis:
         app.state.redis = redis
         app.state.scripts = {
             name: redis.register_script(CLOCK + algorithm_source(name))

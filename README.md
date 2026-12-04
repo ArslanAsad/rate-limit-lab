@@ -4,6 +4,12 @@
 
 RateLimitLab is an interactive playground for learning how API rate limiting works. Configure a policy, send real HTTP traffic, and inspect which requests pass, which receive HTTP 429, and when capacity returns.
 
+## Live demo
+
+[Open RateLimitLab](https://rate-limit-lab-wine.vercel.app). Try **Burst traffic** and inspect a rejected request to see its response body and retry headers.
+
+The demo runs on Vercel Hobby, two independently deployed Render Free web services, and one shared Upstash Redis Free database. Render can put idle services to sleep. If the first run fails after a period of inactivity, give both workers time to start and run the preset again.
+
 ## Why I built it
 
 When I started learning system design, I implemented Fixed Window, Sliding Window, and Token Bucket to understand how each algorithm makes a decision. I then built a frontend around those implementations so other learners could see the differences firsthand. The playground makes it easy to change one setting, rerun the same traffic pattern, and connect the resulting chart to an individual HTTP response.
@@ -107,3 +113,11 @@ python3 backend/tests/test_run_recovery.py -v
 The backend suites compare concurrent Lua decisions with independent Python models, exercise HTTP requests across two workers, and verify isolation, result accuracy, and recovery after worker loss.
 
 Run `npm ci && npx playwright install chromium && npm test` in `frontend/` with the playground running. The browser suite covers preset runs, inspection, reruns, polling recovery, cancellation, and pagination. Use `PLAYGROUND_URL` to test another frontend address or `CHROME_PATH` to use an installed Chrome executable. [GitHub Actions workflow](.github/workflows/limiter.yml)
+
+## Deployment configuration
+
+- **Vercel Hobby** uses the Next.js framework preset and the `frontend` root directory. Set `API_ORIGIN` to worker A's public HTTPS origin before building.
+- **Render Free** runs two Docker web services. For each service, set the root to `backend`, the Dockerfile path to `./Dockerfile`, the build context to `.`, and the health check path to `/health`. Use the image's default command and set `PORT=8000`.
+- **Both workers** use the same Upstash read/write TCP TLS URL in `REDIS_URL`, the same comma-separated pair of public worker origins in `GENERATOR_ORIGINS`, and `ALLOW_DIRECT_TESTS=0`. Keep credentials in Render's environment settings. Leave `PLAYGROUND_ORIGINS` unset for the same-origin Vercel proxy.
+
+To check distributed enforcement, run **Distributed clients**, compare the completed run and request records through both workers, and look for rate-limited requests in both Render access logs during that run. If all 50 requests land in one fixed window, the shared policy admits 10 and rejects 40.
